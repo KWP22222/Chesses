@@ -103,13 +103,11 @@ public class Main {
         }
     }
 
-    /**
-     * Создает позицию путем опроса пользователя.
-     */
+
     private static Position createManualPosition(Scanner scanner) {
         Board board = new Board();
 
-        System.out.println("\n--- БЕЛЫЕ ФИГУРЫ ---");
+        System.out.println("\nБЕЛЫЕ ФИГУРЫ");
         readFigurePositions(scanner, "Белые пешки (или 'null'): ", Color.WHITE, FigureType.PAWN, board);
         readFigurePositions(scanner, "Белые кони (или 'null'): ", Color.WHITE, FigureType.KNIGHT, board);
         readFigurePositions(scanner, "Белые слоны (или 'null'): ", Color.WHITE, FigureType.BISHOP, board);
@@ -117,7 +115,7 @@ public class Main {
         readFigurePositions(scanner, "Белый ферзь (или 'null'): ", Color.WHITE, FigureType.QUEEN, board);
         readFigurePositions(scanner, "Белый король (или 'null'): ", Color.WHITE, FigureType.KING, board);
 
-        System.out.println("\n--- ЧЕРНЫЕ ФИГУРЫ ---");
+        System.out.println("\nЧЕРНЫЕ ФИГУРЫ");
         readFigurePositions(scanner, "Черные пешки (или 'null'): ", Color.BLACK, FigureType.PAWN, board);
         readFigurePositions(scanner, "Черные кони (или 'null'): ", Color.BLACK, FigureType.KNIGHT, board);
         readFigurePositions(scanner, "Черные слоны (или 'null'): ", Color.BLACK, FigureType.BISHOP, board);
