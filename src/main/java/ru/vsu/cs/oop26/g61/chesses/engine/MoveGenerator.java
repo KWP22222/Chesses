@@ -56,7 +56,6 @@ public class MoveGenerator {
             }
         }
 
-
         for (int fileOffset = -1; fileOffset <= 1; fileOffset += 2) {
             char newSy = (char) (from.symbol() + fileOffset);
             if (newSy >= 'a' && newSy <= 'h') {
@@ -65,12 +64,22 @@ public class MoveGenerator {
                 if (target != null && target.getColor() != color) {
                     moves.add(new Move(from, captureSquare, pawn, target));
                 }
+            }
+        }
 
+        Cell enPassantSquare = position.getEnPassantSquare();
+        if (enPassantSquare != null) {
+            int pawnRank = from.num();
+            int expectedRank = (color == Color.WHITE) ? 5 : 4;
+
+            if (pawnRank == expectedRank && Math.abs(from.symbol() - enPassantSquare.symbol()) == 1) {
+                moves.add(new Move(from, enPassantSquare, pawn, null, Move.MoveType.EN_PASSANT, null));
             }
         }
 
         int promotionNum = (color == Color.WHITE) ? 8 : 1;
         List<Move> promotionMoves = new ArrayList<>();
+
         for (Move move : moves) {
             if (move.to().num() == promotionNum && move.figure() instanceof Pawn) {
                 promotionMoves.add(new Move(move.from(), move.to(), move.figure(),
@@ -83,6 +92,7 @@ public class MoveGenerator {
                         move.inTarget(), move.type(), FigureType.KNIGHT));
             }
         }
+
         moves.removeAll(moves.stream()
                 .filter(m -> m.to().num() == promotionNum && m.figure() instanceof Pawn)
                 .toList());
