@@ -1,6 +1,7 @@
 package ru.vsu.cs.oop26.g61.chesses.bot;
 
 import ru.vsu.cs.oop26.g61.chesses.*;
+import ru.vsu.cs.oop26.g61.chesses.exception.IllegalMoveException;
 import ru.vsu.cs.oop26.g61.chesses.figures.*;
 import ru.vsu.cs.oop26.g61.chesses.engine.ChessEngine;
 import java.util.List;
@@ -23,8 +24,18 @@ public class ChessBot {
         // Параллельный перебор вариантов на первом уровне глубины
         return moves.parallelStream()
                 .map(move -> {
-                    Position newPos = engine.makeMove(position, move);
-                    int score = minimax(newPos, searchDepth - 1, Integer.MIN_VALUE, Integer.MAX_VALUE, myColor);
+                    Position newPos = null;
+                    try {
+                        newPos = engine.makeMove(position, move);
+                    } catch (IllegalMoveException e) {
+                        throw new RuntimeException(e);
+                    }
+                    int score = 0;
+                    try {
+                        score = minimax(newPos, searchDepth - 1, Integer.MIN_VALUE, Integer.MAX_VALUE, myColor);
+                    } catch (IllegalMoveException e) {
+                        throw new RuntimeException(e);
+                    }
                     return new MoveScore(move, score);
                 })
                 .max((m1, m2) -> Integer.compare(m1.score, m2.score))
@@ -32,7 +43,7 @@ public class ChessBot {
                 .move;
     }
 
-    private int minimax(Position position, int depth, int alpha, int beta, Color maximizingColor) {
+    private int minimax(Position position, int depth, int alpha, int beta, Color maximizingColor) throws IllegalMoveException {
         if (depth == 0) return evaluatePosition(position);
 
         List<Move> moves = engine.getLegalMoves(position);

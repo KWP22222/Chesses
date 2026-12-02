@@ -3,6 +3,7 @@ package ru.vsu.cs.oop26.g61.chesses.command;
 import ru.vsu.cs.oop26.g61.chesses.Move;
 import ru.vsu.cs.oop26.g61.chesses.Position;
 import ru.vsu.cs.oop26.g61.chesses.engine.ChessEngine;
+import ru.vsu.cs.oop26.g61.chesses.exception.IllegalMoveException;
 
 public class MakeMoveCommand implements Command {
     private final ChessEngine engine;
@@ -17,7 +18,7 @@ public class MakeMoveCommand implements Command {
     }
 
     @Override
-    public void execute() {
+    public void execute() throws IllegalMoveException {
         this.after = engine.makeMove(before, move);
     }
 
