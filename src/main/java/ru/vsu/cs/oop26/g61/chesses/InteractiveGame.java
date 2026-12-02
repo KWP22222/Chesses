@@ -24,17 +24,22 @@ public class InteractiveGame {
     private final Scanner scanner;
 
     private Position currentPosition;
+    private final Position initialPosition;
+    private int lastUndoCount = 0;
 
-    public InteractiveGame() {
+
+    public InteractiveGame(String[] args) {
         this.engine = new ChessEngine();
         this.evaluator = new GameStateEvaluator(engine);
         this.invoker = new CommandInvoker();
-        this.bot = new ChessBot(engine, 3); // Глубина перебора 3 полухода
+        long seed = args.length > 0 ? Long.parseLong(args[0]) : 42L;
+        this.bot = new ChessBot(engine, 3, seed);
         this.notation = new NotationService(engine);
         this.saver = new GameSaver(engine);
         this.scanner = new Scanner(System.in);
 
         // Инициализация начальной позиции
+        this.initialPosition = CreateDesk.createInitialPosition();
         this.currentPosition = CreateDesk.createInitialPosition();
         this.evaluator.recordPosition(this.currentPosition);
     }
@@ -76,7 +81,7 @@ public class InteractiveGame {
                     System.out.println("Вы сделали ход: " + input);
                     printBoard(currentPosition.getBoard());
                 } catch (IllegalArgumentException | IllegalMoveException e) {
-                    System.out.println("⚠ Ошибка: " + e.getMessage() + ". Попробуйте еще раз.");
+                    System.out.println("Ошибка: " + e.getMessage() + ". Попробуйте еще раз.");
                 }
             }
             // 3. Ход бота
@@ -112,40 +117,47 @@ public class InteractiveGame {
      */
     private boolean handleUserCommand(String input) throws IllegalMoveException {
         if (input.equals("exit") || input.equals("quit")) {
-            System.out.println("Игра завершена");
+            System.out.println("Игра завершена.");
             System.exit(0);
             return true;
         }
 
         if (input.equals("undo")) {
-            // Отменяем два хода: бота и игрока, чтобы снова был ход игрока
-            if (invoker.canUndo()) {
-                invoker.undo(); // Отмена хода бота
-                currentPosition = invoker.getCurrentPosition();
+            if (!invoker.canUndo()) {
+                System.out.println("Нечего отменять — история пуста.");
+                return true;
             }
-            if (invoker.canUndo()) {
-                invoker.undo(); // Отмена хода игрока
-                currentPosition = invoker.getCurrentPosition();
-                evaluator.recordPosition(currentPosition); // Восстанавливаем историю позиций
-                System.out.println("Ходы отменены. Текущая позиция восстановлена.");
-                printBoard(currentPosition.getBoard());
-            } else {
-                System.out.println("Нечего отменять.");
+
+            int movesToUndo = (currentPosition.getActiveColor() == Color.WHITE) ? 2 : 1;
+
+            for (int i = 0; i < movesToUndo && invoker.canUndo(); i++) {
+                invoker.undo();
             }
+
+            Position newPos = invoker.getCurrentPosition();
+            currentPosition = (newPos != null) ? newPos : initialPosition;
+
+            System.out.println("Ход отменен. Текущая позиция восстановлена.");
+            printBoard(currentPosition.getBoard());
             return true;
         }
 
         if (input.equals("redo")) {
-            if (invoker.canRedo()) {
-                invoker.redo(); // Возвращаем ход игрока
-                invoker.redo(); // Возвращаем ход бота
-                currentPosition = invoker.getCurrentPosition();
-                evaluator.recordPosition(currentPosition);
-                System.out.println("Ходы повторены");
-                printBoard(currentPosition.getBoard());
-            } else {
-                System.out.println("Нечего повторять");
+            if (!invoker.canRedo()) {
+                System.out.println("Нечего повторять.");
+                return true;
             }
+
+            int movesToRedo = Math.min(lastUndoCount, invoker.getRedoStackSize());
+            for (int i = 0; i < movesToRedo; i++) {
+                invoker.redo();
+            }
+
+            Position newPos = invoker.getCurrentPosition();
+            currentPosition = (newPos != null) ? newPos : initialPosition;
+
+            System.out.println("Повторено ходов: " + movesToRedo);
+            printBoard(currentPosition.getBoard());
             return true;
         }
 
@@ -161,9 +173,9 @@ public class InteractiveGame {
                 return true;
             }
             try {
-                // Собираем историю ходов из инвокера (берем все ходы из истории)
-                saver.saveGame(List.of(), filename);
-                System.out.println("Игра сохранена в " + filename);
+                List<Move> history = invoker.getMoveHistory();
+                saver.saveGame(history, filename);
+                System.out.println("Игра сохранена в " + filename + " (" + history.size() + " ходов)");
             } catch (IOException e) {
                 System.out.println("Ошибка сохранения: " + e.getMessage());
             }
@@ -182,7 +194,7 @@ public class InteractiveGame {
             return true;
         }
 
-        return false; // Не команда, пробуем распарсить как ход
+        return false;
     }
 
     private void printGameResult(GameStateEvaluator.GameResult result) {
