@@ -151,7 +151,7 @@ class ChessComprehensiveTest {
     void enPassantAvailable() throws IllegalMoveException {
         // Белая пешка на e5, чёрная пешка делает двойной ход d7-d5
         Position pos = createTestPosition(
-                Color.WHITE, "e5", Color.WHITE, FigureType.PAWN,
+                Color.BLACK, "e5", Color.WHITE, FigureType.PAWN,
                 "d7", Color.BLACK, FigureType.PAWN
         );
         Move doublePush = findMove(pos, 'd', 7, 'd', 5);
@@ -182,12 +182,14 @@ class ChessComprehensiveTest {
     // ==================== МАТ, ПАТ, НИЧЬЯ ====================
 
     @Test
-    @DisplayName("Мат: король в углу, ферзь и король рядом")
+    @DisplayName("Мат: король в углу, ферзь даёт шах, король поддерживает")
     void checkmate() {
-        Position pos = createTestPosition(Color.BLACK,   // <-- ЧЁРНЫЕ в мате
+        // Ферзь на b7 даёт шах королю на a8 по диагонали.
+        // Все поля побега (a7, b7, b8) под боем или заняты.
+        Position pos = createTestPosition(Color.BLACK,
                 "a8", Color.BLACK, FigureType.KING,
-                "b6", Color.WHITE, FigureType.QUEEN,
-                "b7", Color.WHITE, FigureType.KING
+                "b7", Color.WHITE, FigureType.QUEEN,   // ферзь даёт шах
+                "c6", Color.WHITE, FigureType.KING     // защищает ферзя
         );
         GameStateEvaluator evaluator = new GameStateEvaluator(engine);
         evaluator.recordPosition(pos);
@@ -195,12 +197,14 @@ class ChessComprehensiveTest {
     }
 
     @Test
-    @DisplayName("Пат: король не под шахом, но ходов нет")
+    @DisplayName("Пат: король в углу, ферзь блокирует все поля")
     void stalemate() {
-        Position pos = createTestPosition(Color.BLACK,   // <-- ЧЁРНЫЕ в пату
-                "a8", Color.BLACK, FigureType.KING,
-                "c6", Color.WHITE, FigureType.QUEEN,
-                "c7", Color.WHITE, FigureType.KING
+        // Король на h1, ферзь на g3 контролирует g2,h2,g1 — все поля побега
+        // Белый король на f3 поддерживает ферзя
+        Position pos = createTestPosition(Color.WHITE,  // Ход БЕЛЫХ, но у них тоже нет ходов? Нет!
+                "h1", Color.WHITE, FigureType.KING,     // белый король загнан
+                "g3", Color.BLACK, FigureType.QUEEN,    // чёрный ферзь даёт мат/пат белому королю
+                "f3", Color.BLACK, FigureType.KING      // чёрный король поддерживает
         );
         GameStateEvaluator evaluator = new GameStateEvaluator(engine);
         evaluator.recordPosition(pos);

@@ -203,22 +203,35 @@ public class MoveGenerator {
         int num = (color == Color.WHITE) ? 1 : 8;
         Board board = position.getBoard();
 
-        // Короткая рокировка (король на e, ладья на h)
+        RulesValidator validator = new RulesValidator();
+        if (validator.isInCheck(position, color)) {
+            return;
+        }
+
+        // Короткая рокировка
         if (hasCastlingRight(position, color, true)) {
             Cell f1 = new Cell('f', num);
             Cell g1 = new Cell('g', num);
             if (board.isEmpty(f1) && board.isEmpty(g1)) {
-                moves.add(new Move(from, g1, king, null, Move.MoveType.CASTLING_KING_SIDE, null));
+                Color attackerColor = (color == Color.WHITE) ? Color.BLACK : Color.WHITE;
+                if (!validator.isCellAttacked(position, f1, attackerColor) &&
+                        !validator.isCellAttacked(position, g1, attackerColor)) {
+                    moves.add(new Move(from, g1, king, null, Move.MoveType.CASTLING_KING_SIDE, null));
+                }
             }
         }
 
-        // Длинная рокировка (король на e, ладья на a)
+        // Длинная рокировка
         if (hasCastlingRight(position, color, false)) {
             Cell d1 = new Cell('d', num);
             Cell c1 = new Cell('c', num);
             Cell b1 = new Cell('b', num);
             if (board.isEmpty(d1) && board.isEmpty(c1) && board.isEmpty(b1)) {
-                moves.add(new Move(from, c1, king, null, Move.MoveType.CASTLING_QUEEN_SIDE, null));
+                Color attackerColor = (color == Color.WHITE) ? Color.BLACK : Color.WHITE;
+                if (!validator.isCellAttacked(position, d1, attackerColor) &&
+                        !validator.isCellAttacked(position, c1, attackerColor)) {
+                    moves.add(new Move(from, c1, king, null, Move.MoveType.CASTLING_QUEEN_SIDE, null));
+                }
             }
         }
     }
