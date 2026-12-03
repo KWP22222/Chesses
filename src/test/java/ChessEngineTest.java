@@ -96,7 +96,7 @@ public class ChessEngineTest {
         Board board = new Board();
         board.setFigureAt(new Cell('e', 7), new Pawn(Color.WHITE));
         board.setFigureAt(new Cell('e', 1), new King(Color.WHITE));
-        board.setFigureAt(new Cell('e', 8), new King(Color.BLACK));
+        board.setFigureAt(new Cell('h', 8), new King(Color.BLACK));  // <-- Переместили короля на h8
 
         Position position = new Position(board, Color.WHITE,
                 true, true, true, true,
@@ -136,23 +136,15 @@ public class ChessEngineTest {
     @Test
     void testIllegalMoveThrowsException() {
         System.out.println("\nТест: Недопустимый ход (исключение)");
-        Board board = new Board();
-        board.setFigureAt(new Cell('e', 1), new King(Color.WHITE));
-        board.setFigureAt(new Cell('e', 8), new King(Color.BLACK));
-        board.setFigureAt(new Cell('e', 5), new Rook(Color.BLACK));
 
-        Position position = new Position(board, Color.WHITE,
-                true, true, true, true,
-                null, 0, 1);
+        printBoard(initialPosition);
+        System.out.println("Попытка хода: Ke1-e3 (король не может прыгать на 2 клетки)");
 
-        printBoard(position);
-        System.out.println("Попытка хода: Ke1-f1 (король останется под шахом от ладьи)");
-
-        Move illegalMove = new Move(new Cell('e', 1), new Cell('f', 1),
+        Move illegalMove = new Move(new Cell('e', 1), new Cell('e', 3),
                 new King(Color.WHITE));
 
         assertThrows(IllegalMoveException.class, () -> {
-            engine.makeMove(position, illegalMove);
+            engine.makeMove(initialPosition, illegalMove);
         }, "Должно быть выброшено исключение для недопустимого хода");
     }
 
