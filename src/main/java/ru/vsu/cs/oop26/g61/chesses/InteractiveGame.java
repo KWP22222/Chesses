@@ -38,14 +38,13 @@ public class InteractiveGame {
         this.saver = new GameSaver(engine);
         this.scanner = new Scanner(System.in);
 
-        // Инициализация начальной позиции
         this.initialPosition = CreateDesk.createInitialPosition();
         this.currentPosition = CreateDesk.createInitialPosition();
         this.evaluator.recordPosition(this.currentPosition);
     }
 
     public void start() throws IllegalMoveException {
-        System.out.println("Добро пожаловать в Шахматы");
+        System.out.println("Шахматы");
         System.out.println("Вы играете за БЕЛЫХ. Бот играет за ЧЕРНЫХ.");
         System.out.println("Формат хода: <клетка_откуда><клетка_куда>[превращение опционально] (например: e2e4, e7e8q)");
         System.out.println("Команды: 'undo' (отменить), 'redo' (повторить), 'save <файл>' (сохранить), 'board' (показать доску), 'exit' (выход).\n");
@@ -53,14 +52,12 @@ public class InteractiveGame {
         printBoard(currentPosition.getBoard());
 
         while (true) {
-            // 1. Проверка состояния игры
             GameStateEvaluator.GameResult result = evaluator.evaluate(currentPosition);
             if (result != GameStateEvaluator.GameResult.ONGOING) {
                 printGameResult(result);
                 break;
             }
 
-            // 2. Ход игрока
             if (currentPosition.getActiveColor() == Color.WHITE) {
                 System.out.print("\nВаш ход (или команда): ");
                 String input = scanner.nextLine().trim().toLowerCase();
@@ -84,14 +81,8 @@ public class InteractiveGame {
                     System.out.println("Ошибка: " + e.getMessage() + ". Попробуйте еще раз.");
                 }
             }
-            // 3. Ход бота
             else {
-                //System.out.println("\nБот думает... (параллельный перебор вариантов)");
-                long startTime = System.currentTimeMillis();
-
                 Move botMove = bot.findBestMove(currentPosition);
-
-                long endTime = System.currentTimeMillis();
 
                 if (botMove != null) {
                     MakeMoveCommand cmd = new MakeMoveCommand(engine, currentPosition, botMove);
@@ -100,7 +91,7 @@ public class InteractiveGame {
                     evaluator.recordPosition(currentPosition);
 
                     String botNotation = notation.moveToNotation(botMove);
-                    System.out.println("Бот сделал ход: " + botNotation + " (за " + (endTime - startTime) + " мс)");
+                    System.out.println("Бот сделал ход: " + botNotation);
                     printBoard(currentPosition.getBoard());
                 } else {
                     System.out.println("Бот не может сделать ход.");

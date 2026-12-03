@@ -26,7 +26,7 @@ public class GameStateEvaluator {
         if (legalMoves.isEmpty()) {
             return engine.isInCheck(position) ? GameResult.CHECKMATE : GameResult.STALEMATE;
         }
-        if (position.getHalfMoveClock() >= 100) { // 50 полных ходов = 100 полуходов
+        if (position.getHalfMoveClock() >= 100) {
             return GameResult.DRAW_50_MOVES;
         }
         if (positionHistory.getOrDefault(position, 0) >= 3) {

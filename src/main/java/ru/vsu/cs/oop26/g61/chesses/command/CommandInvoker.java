@@ -15,7 +15,7 @@ public class CommandInvoker {
     public void executeCommand(MakeMoveCommand cmd) throws IllegalMoveException {
         cmd.execute();
         history.push(cmd);
-        redoStack.clear(); // Очистка redo при новом ходе
+        redoStack.clear();
     }
 
     public boolean canUndo() {
