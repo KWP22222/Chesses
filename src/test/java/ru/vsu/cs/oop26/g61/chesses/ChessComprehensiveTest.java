@@ -210,6 +210,20 @@ class ChessComprehensiveTest {
         evaluator.recordPosition(pos);
         assertEquals(GameStateEvaluator.GameResult.STALEMATE, evaluator.evaluate(pos));
     }
+    @Test
+    void debugStalemate() {
+        Position pos = createTestPosition(Color.BLACK,
+                "a8", Color.BLACK, FigureType.KING,
+                "b6", Color.WHITE, FigureType.QUEEN,
+                "d5", Color.WHITE, FigureType.KING
+        );
+        List<Move> moves = engine.getLegalMoves(pos);
+        System.out.println("Легальных ходов: " + moves.size());
+        for (Move m : moves) {
+            System.out.println(m.from() + " -> " + m.to());
+        }
+        System.out.println("Под шахом: " + engine.isInCheck(pos));
+    }
 
     @Test
     @DisplayName("Ничья по правилу 50 ходов")
