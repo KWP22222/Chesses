@@ -118,9 +118,11 @@ public class InteractiveGame {
 
     private void handleBotTurn(BotStrategy strategy, Color color) {
         //String sideName = (color == Color.WHITE) ? "Белые" : "Чёрные";
+        //System.out.println("\n🤖 " + sideName + " [" + strategy.getName() + "] думают...");
 
         long start = System.currentTimeMillis();
         Move move = strategy.chooseMove(currentPosition, engine);
+        long time = System.currentTimeMillis() - start;
 
         if (move != null) {
             try {
@@ -128,6 +130,9 @@ public class InteractiveGame {
                 invoker.executeCommand(cmd);
                 currentPosition = invoker.getCurrentPosition();
                 evaluator.recordPosition(currentPosition);
+
+                System.out.println("🤖 [" + strategy.getName() + "] делает ход: "
+                        + notation.moveToNotation(move) + " (за " + time + " мс)");
                 printBoard(currentPosition.getBoard());
             } catch (Exception e) {
                 System.out.println("Бот попытался сделать недопустимый ход: " + e.getMessage());
