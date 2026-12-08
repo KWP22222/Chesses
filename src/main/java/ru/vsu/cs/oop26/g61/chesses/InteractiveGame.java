@@ -1,14 +1,14 @@
 package ru.vsu.cs.oop26.g61.chesses;
 
-import ru.vsu.cs.oop26.g61.chesses.bot.ChessBot;
+import ru.vsu.cs.oop26.g61.chesses.bot.*;
 import ru.vsu.cs.oop26.g61.chesses.command.CommandInvoker;
 import ru.vsu.cs.oop26.g61.chesses.command.MakeMoveCommand;
 import ru.vsu.cs.oop26.g61.chesses.engine.ChessEngine;
 import ru.vsu.cs.oop26.g61.chesses.engine.GameStateEvaluator;
 import ru.vsu.cs.oop26.g61.chesses.exception.IllegalMoveException;
-import ru.vsu.cs.oop26.g61.chesses.figures.Figure;
 import ru.vsu.cs.oop26.g61.chesses.io.GameSaver;
 import ru.vsu.cs.oop26.g61.chesses.notation.NotationService;
+import ru.vsu.cs.oop26.g61.chesses.figures.Figure;
 
 import java.io.IOException;
 import java.util.List;
@@ -18,37 +18,31 @@ public class InteractiveGame {
     private final ChessEngine engine;
     private final GameStateEvaluator evaluator;
     private final CommandInvoker invoker;
-    private final ChessBot bot;
     private final NotationService notation;
     private final GameSaver saver;
     private final Scanner scanner;
 
     private Position currentPosition;
     private final Position initialPosition;
-    private int lastUndoCount = 0;
+    //private int lastUndoCount = 0;
 
+    private BotStrategy whiteStrategy = null;
+    private BotStrategy blackStrategy = null;
 
-    public InteractiveGame(String[] args) {
+    public InteractiveGame() {
         this.engine = new ChessEngine();
         this.evaluator = new GameStateEvaluator(engine);
         this.invoker = new CommandInvoker();
-        long seed = args.length > 0 ? Long.parseLong(args[0]) : 42L;
-        this.bot = new ChessBot(engine, 3, seed);
         this.notation = new NotationService(engine);
         this.saver = new GameSaver(engine);
         this.scanner = new Scanner(System.in);
-
         this.initialPosition = CreateDesk.createInitialPosition();
-        this.currentPosition = CreateDesk.createInitialPosition();
-        this.evaluator.recordPosition(this.currentPosition);
+        this.currentPosition = initialPosition;
     }
 
     public void start() throws IllegalMoveException {
-        System.out.println("Шахматы");
-        System.out.println("Вы играете за БЕЛЫХ. Бот играет за ЧЕРНЫХ.");
-        System.out.println("Формат хода: <клетка_откуда><клетка_куда>[превращение опционально] (например: e2e4, e7e8q)");
-        System.out.println("Команды: 'undo' (отменить), 'redo' (повторить), 'save <файл>' (сохранить), 'board' (показать доску), 'exit' (выход).\n");
-
+        setupGameMode();
+        evaluator.recordPosition(currentPosition);
         printBoard(currentPosition.getBoard());
 
         while (true) {
@@ -58,49 +52,89 @@ public class InteractiveGame {
                 break;
             }
 
-            if (currentPosition.getActiveColor() == Color.WHITE) {
-                System.out.print("\nВаш ход (или команда): ");
-                String input = scanner.nextLine().trim().toLowerCase();
+            Color activeColor = currentPosition.getActiveColor();
+            BotStrategy currentStrategy = (activeColor == Color.WHITE) ? whiteStrategy : blackStrategy;
 
-                if (input.isEmpty()) continue;
-
-                if (handleUserCommand(input)) {
-                    continue;
-                }
-
-                try {
-                    Move playerMove = notation.parseMove(currentPosition, input);
-                    MakeMoveCommand cmd = new MakeMoveCommand(engine, currentPosition, playerMove);
-                    invoker.executeCommand(cmd);
-                    currentPosition = invoker.getCurrentPosition();
-                    evaluator.recordPosition(currentPosition);
-
-                    System.out.println("Вы сделали ход: " + input);
-                    printBoard(currentPosition.getBoard());
-                } catch (IllegalArgumentException | IllegalMoveException e) {
-                    System.out.println("Ошибка: " + e.getMessage() + ". Попробуйте еще раз.");
-                }
-            }
-            else {
-                Move botMove = bot.findBestMove(currentPosition);
-
-                if (botMove != null) {
-                    MakeMoveCommand cmd = new MakeMoveCommand(engine, currentPosition, botMove);
-                    invoker.executeCommand(cmd);
-                    currentPosition = invoker.getCurrentPosition();
-                    evaluator.recordPosition(currentPosition);
-
-                    String botNotation = notation.moveToNotation(botMove);
-                    System.out.println("Бот сделал ход: " + botNotation);
-                    printBoard(currentPosition.getBoard());
-                } else {
-                    System.out.println("Бот не может сделать ход.");
-                    break;
-                }
+            if (currentStrategy == null) {
+                handleHumanTurn(activeColor);
+            } else {
+                handleBotTurn(currentStrategy, activeColor);
             }
         }
-        scanner.close();
     }
+
+    private void setupGameMode() {
+        System.out.println("=== НАСТРОЙКА ИГРЫ ===");
+        System.out.println("Выберите режим:");
+        System.out.println("1. Человек (Белые) против Бота (Чёрные)");
+        System.out.println("2. Бот (Белые) против Человека (Чёрные)");
+        System.out.println("3. Бот против Бота (Симуляция)");
+        System.out.println("4. Человек против Человека");
+        System.out.print("Ваш выбор (1-4): ");
+
+        String choice = scanner.nextLine().trim();
+        long seed = 42;
+
+        switch (choice) {
+            case "1":
+                blackStrategy = new ChessBot(3, seed);
+                break;
+            case "2":
+                whiteStrategy = new ChessBot(3, seed);
+                break;
+            case "3":
+                whiteStrategy = new ChessBot(2, seed);
+                blackStrategy = new RandomBot(seed + 1);
+                break;
+            case "4":
+                System.out.println("Режим: Два человека за одним компьютером.");
+                break;
+            default:
+                System.out.println("Неверный выбор, запускаю режим Человек против Бота.");
+                blackStrategy = new ChessBot(3, seed);
+        }
+        System.out.println("======================\n");
+    }
+
+    private void handleHumanTurn(Color color) throws IllegalMoveException {
+        String sideName = (color == Color.WHITE) ? "БЕЛЫХ" : "ЧЁРНЫХ";
+        System.out.print("\nХод " + sideName + " (или команда): ");
+        String input = scanner.nextLine().trim().toLowerCase();
+
+        if (input.isEmpty()) return;
+        if (handleUserCommand(input)) return;
+
+        try {
+            Move move = notation.parseMove(currentPosition, input);
+            MakeMoveCommand cmd = new MakeMoveCommand(engine, currentPosition, move);
+            invoker.executeCommand(cmd);
+            currentPosition = invoker.getCurrentPosition();
+            evaluator.recordPosition(currentPosition);
+            printBoard(currentPosition.getBoard());
+        } catch (Exception e) {
+            System.out.println("Ошибка: " + e.getMessage());
+        }
+    }
+
+    private void handleBotTurn(BotStrategy strategy, Color color) {
+        //String sideName = (color == Color.WHITE) ? "Белые" : "Чёрные";
+
+        long start = System.currentTimeMillis();
+        Move move = strategy.chooseMove(currentPosition, engine);
+
+        if (move != null) {
+            try {
+                MakeMoveCommand cmd = new MakeMoveCommand(engine, currentPosition, move);
+                invoker.executeCommand(cmd);
+                currentPosition = invoker.getCurrentPosition();
+                evaluator.recordPosition(currentPosition);
+                printBoard(currentPosition.getBoard());
+            } catch (Exception e) {
+                System.out.println("Бот попытался сделать недопустимый ход: " + e.getMessage());
+            }
+        }
+    }
+
 
     /**
      * Обрабатывает специальные команды пользователя.
@@ -118,17 +152,16 @@ public class InteractiveGame {
                 System.out.println("Нечего отменять — история пуста.");
                 return true;
             }
-
-            int movesToUndo = (currentPosition.getActiveColor() == Color.WHITE) ? 2 : 1;
-
-            for (int i = 0; i < movesToUndo && invoker.canUndo(); i++) {
+            int count = 0;
+            while (invoker.canUndo()) {
                 invoker.undo();
+                count++;
+                Position p = invoker.getCurrentPosition();
+                if (p != null && p.getActiveColor() == Color.WHITE) break;
             }
-
             Position newPos = invoker.getCurrentPosition();
             currentPosition = (newPos != null) ? newPos : initialPosition;
-
-            System.out.println("Ход отменен. Текущая позиция восстановлена.");
+            System.out.println("Отменено ходов: " + count);
             printBoard(currentPosition.getBoard());
             return true;
         }
@@ -138,16 +171,21 @@ public class InteractiveGame {
                 System.out.println("Нечего повторять.");
                 return true;
             }
-
-            int movesToRedo = Math.min(lastUndoCount, invoker.getRedoStackSize());
-            for (int i = 0; i < movesToRedo; i++) {
-                invoker.redo();
+            int count = 0;
+            try {
+                while (invoker.canRedo()) {
+                    invoker.redo();
+                    count++;
+                    Position p = invoker.getCurrentPosition();
+                    if (p != null && p.getActiveColor() == Color.WHITE) break;
+                }
+            } catch (IllegalMoveException e) {
+                System.out.println("Ошибка повтора: " + e.getMessage());
+                return true;
             }
-
             Position newPos = invoker.getCurrentPosition();
             currentPosition = (newPos != null) ? newPos : initialPosition;
-
-            System.out.println("Повторено ходов: " + movesToRedo);
+            System.out.println("Повторено ходов: " + count);
             printBoard(currentPosition.getBoard());
             return true;
         }

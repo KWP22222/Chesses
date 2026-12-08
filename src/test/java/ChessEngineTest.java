@@ -96,7 +96,7 @@ public class ChessEngineTest {
         Board board = new Board();
         board.setFigureAt(new Cell('e', 7), new Pawn(Color.WHITE));
         board.setFigureAt(new Cell('e', 1), new King(Color.WHITE));
-        board.setFigureAt(new Cell('h', 8), new King(Color.BLACK));  // <-- Переместили короля на h8
+        board.setFigureAt(new Cell('h', 8), new King(Color.BLACK));
 
         Position position = new Position(board, Color.WHITE,
                 true, true, true, true,

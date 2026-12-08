@@ -8,18 +8,22 @@ import ru.vsu.cs.oop26.g61.chesses.engine.ChessEngine;
 import java.util.*;
 import java.util.concurrent.*;
 
-public class ChessBot {
-    private final ChessEngine engine;
+public class ChessBot implements BotStrategy {
     private final int searchDepth;
     private final Random random;
 
-    public ChessBot(ChessEngine engine, int searchDepth, long seed) {
-        this.engine = engine;
+    public ChessBot(int searchDepth, long seed) {
         this.searchDepth = searchDepth;
         this.random = new Random(seed);
     }
 
-    public Move findBestMove(Position position) {
+    @Override
+    public String getName() {
+        return "MinimaxBot(depth=" + searchDepth + ")";
+    }
+
+    @Override
+    public Move chooseMove(Position position, ChessEngine engine) {
         List<Move> moves = new ArrayList<>(engine.getLegalMoves(position));
         if (moves.isEmpty()) return null;
 
@@ -35,7 +39,7 @@ public class ChessBot {
                 futures.add(executor.submit(() -> {
                     Position newPos = engine.makeMove(position, move);
                     int score = minimax(newPos, searchDepth - 1,
-                            Integer.MIN_VALUE + 1, Integer.MAX_VALUE - 1, myColor);
+                            Integer.MIN_VALUE + 1, Integer.MAX_VALUE - 1, myColor, engine);
                     return new MoveScore(move, score);
                 }));
             }
@@ -58,7 +62,8 @@ public class ChessBot {
         }
     }
 
-    private int minimax(Position position, int depth, int alpha, int beta, Color maximizingColor) throws IllegalMoveException {
+    private int minimax(Position position, int depth, int alpha, int beta,
+                        Color maximizingColor, ChessEngine engine) throws IllegalMoveException {
         if (depth == 0) return evaluatePosition(position);
 
         List<Move> moves = engine.getLegalMoves(position);
@@ -71,7 +76,8 @@ public class ChessBot {
         if (position.getActiveColor() == maximizingColor) {
             int maxEval = Integer.MIN_VALUE;
             for (Move move : moves) {
-                int eval = minimax(engine.makeMove(position, move), depth - 1, alpha, beta, maximizingColor);
+                int eval = minimax(engine.makeMove(position, move), depth - 1,
+                        alpha, beta, maximizingColor, engine);
                 maxEval = Math.max(maxEval, eval);
                 alpha = Math.max(alpha, eval);
                 if (beta <= alpha) break;
@@ -80,7 +86,8 @@ public class ChessBot {
         } else {
             int minEval = Integer.MAX_VALUE;
             for (Move move : moves) {
-                int eval = minimax(engine.makeMove(position, move), depth - 1, alpha, beta, maximizingColor);
+                int eval = minimax(engine.makeMove(position, move), depth - 1,
+                        alpha, beta, maximizingColor, engine);
                 minEval = Math.min(minEval, eval);
                 beta = Math.min(beta, eval);
                 if (beta <= alpha) break;

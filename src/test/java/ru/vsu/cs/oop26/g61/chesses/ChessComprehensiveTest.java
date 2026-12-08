@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.*;
+import ru.vsu.cs.oop26.g61.chesses.bot.BotStrategy;
 import ru.vsu.cs.oop26.g61.chesses.bot.ChessBot;
 import ru.vsu.cs.oop26.g61.chesses.command.CommandInvoker;
 import ru.vsu.cs.oop26.g61.chesses.command.MakeMoveCommand;
@@ -466,8 +467,8 @@ class ChessComprehensiveTest {
     }
 
     private List<String> playGame(long seed, int maxMoves) throws IllegalMoveException {
-        ChessBot botWhite = new ChessBot(engine, 2, seed);
-        ChessBot botBlack = new ChessBot(engine, 2, seed + 1);
+        BotStrategy botWhite = new ChessBot(2, seed);        // ✅ без engine
+        BotStrategy botBlack = new ChessBot(2, seed + 1);    // ✅
         Position pos = CreateDesk.createInitialPosition();
         List<String> moves = new ArrayList<>();
         NotationService notation = new NotationService(engine);
@@ -476,8 +477,8 @@ class ChessComprehensiveTest {
             List<Move> legal = engine.getLegalMoves(pos);
             if (legal.isEmpty()) break;
 
-            ChessBot current = (pos.getActiveColor() == Color.WHITE) ? botWhite : botBlack;
-            Move move = current.findBestMove(pos);
+            BotStrategy current = (pos.getActiveColor() == Color.WHITE) ? botWhite : botBlack;
+            Move move = current.chooseMove(pos, engine);     // ✅ новый метод
             if (move == null) break;
 
             moves.add(notation.moveToNotation(move));
