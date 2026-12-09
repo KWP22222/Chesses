@@ -16,8 +16,8 @@ import java.util.Scanner;
 
 public class InteractiveGame {
     private final ChessEngine engine;
-    private final GameStateEvaluator evaluator;
-    private final CommandInvoker invoker;
+    private GameStateEvaluator evaluator;
+    private CommandInvoker invoker;
     private final NotationService notation;
     private final GameSaver saver;
     private final Scanner scanner;
@@ -206,31 +206,77 @@ public class InteractiveGame {
             return true;
         }
 
-        if (input.startsWith("save ")) {
-            String filename = input.substring(5).trim();
-            if (filename.isEmpty()) {
-                System.out.println("Укажите имя файла: save game.json");
-                return true;
-            }
+        if (input.startsWith("save")) {
+            String[] parts = input.split(" ", 2);
+            String fileName = parts.length > 1 ? parts[1] : "game.json";
+
             try {
                 List<Move> history = invoker.getMoveHistory();
-                saver.saveGame(history, filename);
-                System.out.println("Игра сохранена в " + filename + " (" + history.size() + " ходов)");
+                String whiteName = whiteStrategy != null ? whiteStrategy.getName() : "Human";
+                String blackName = blackStrategy != null ? blackStrategy.getName() : "Human";
+
+                saver.saveGame(history, whiteName, blackName, fileName);
+                System.out.println("Игра сохранена в " + fileName);
             } catch (IOException e) {
                 System.out.println("Ошибка сохранения: " + e.getMessage());
             }
             return true;
         }
 
+        if (input.equals("new")) {
+            System.out.println("\n🔄 Начало новой игры...");
+            currentPosition = initialPosition;
+            invoker = new CommandInvoker();
+            evaluator = new GameStateEvaluator(engine);
+            evaluator.recordPosition(currentPosition);
+            printBoard(currentPosition.getBoard());
+            return true;
+        }
+
+        if (input.startsWith("load")) {
+            String[] parts = input.split(" ", 2);
+            if (parts.length < 2) {
+                System.out.println("Использование: load <файл.json>");
+                return true;
+            }
+
+            String fileName = parts[1];
+            try {
+                GameSaver.GameRecord record = saver.loadGameRecord(fileName);
+                System.out.println("\n📜 Загрузка партии из " + fileName);
+                if (record.white != null || record.black != null) {
+                    System.out.println("   Белые: " + (record.white != null ? record.white : "Неизвестно"));
+                    System.out.println("   Чёрные: " + (record.black != null ? record.black : "Неизвестно"));
+                }
+                System.out.println("   Ходов: " + record.moves.size());
+                System.out.println("   Воспроизвести? (y/n): ");
+
+                String confirm = scanner.nextLine().trim().toLowerCase();
+                if (!confirm.equals("y") && !confirm.equals("yes")) {
+                    System.out.println("Загрузка отменена.");
+                    return true;
+                }
+                replayGame(record.moves);
+                return true;
+
+            } catch (IOException e) {
+                System.out.println("Ошибка загрузки: " + e.getMessage());
+                return true;
+            }
+        }
+
         if (input.equals("help")) {
-            System.out.println("Доступные команды:");
-            System.out.println("  e2e4       - сделать ход (формат: откуда-куда)");
-            System.out.println("  e7e8q      - ход с превращением пешки в ферзя (q, r, b, n)");
-            System.out.println("  undo       - отменить последний ход (ваш и бота)");
-            System.out.println("  redo       - повторить отмененный ход");
-            System.out.println("  board      - показать текущую доску");
-            System.out.println("  save <файл>- сохранить партию в JSON");
-            System.out.println("  exit       - выйти из игры");
+            System.out.println("\n=== Команды ===");
+            System.out.println("e2e4, g1f3q, ... — сделать ход (откуда - куда - превращение (опционально))");
+            System.out.println("undo — отменить последний ход");
+            System.out.println("redo — повторить отменённый ход");
+            System.out.println("save [файл.json] — сохранить партию");
+            System.out.println("load <файл.json> — загрузить и воспроизвести партию");
+            System.out.println("new — начать новую игру");
+            System.out.println("moves — показать все легальные ходы");
+            System.out.println("help — показать эту справку");
+            System.out.println("exit — выйти из игры");
+            System.out.println("=================\n");
             return true;
         }
 
@@ -278,5 +324,57 @@ public class InteractiveGame {
             case PAWN -> "P";
         };
         return figure.getColor() == Color.WHITE ? piece : piece.toLowerCase();
+    }
+
+    /**
+     * Пошаговое воспроизведение партии из списка ходов в нотации.
+     */
+    private void replayGame(List<String> moves) {
+        System.out.println("\nВоспроизведение партии");
+        System.out.println("Нажмите Enter для следующего хода, 'q' для выхода\n");
+
+        currentPosition = initialPosition;
+        invoker = new CommandInvoker();
+        evaluator = new GameStateEvaluator(engine);
+        evaluator.recordPosition(currentPosition);
+
+        printBoard(currentPosition.getBoard());
+
+        for (int i = 0; i < moves.size(); i++) {
+            String notationStr = moves.get(i);
+            Color activeColor = currentPosition.getActiveColor();
+            String sideName = (activeColor == Color.WHITE) ? "Белые" : "Чёрные";
+
+            System.out.print("Ход " + (i + 1) + "/" + moves.size() + " (" + sideName + "): " + notationStr + " | Enter=далее, q=выход: ");
+            String input = scanner.nextLine().trim().toLowerCase();
+
+            if (input.equals("q")) {
+                System.out.println("Воспроизведение остановлено.");
+                break;
+            }
+
+            try {
+                Move move = notation.parseMove(currentPosition, notationStr);
+                MakeMoveCommand cmd = new MakeMoveCommand(engine, currentPosition, move);
+                invoker.executeCommand(cmd);
+                currentPosition = invoker.getCurrentPosition();
+                evaluator.recordPosition(currentPosition);
+
+                printBoard(currentPosition.getBoard());
+
+                GameStateEvaluator.GameResult result = evaluator.evaluate(currentPosition);
+                if (result != GameStateEvaluator.GameResult.ONGOING) {
+                    printGameResult(result);
+                    break;
+                }
+            } catch (Exception e) {
+                System.out.println("Ошибка на ходе " + notationStr + ": " + e.getMessage());
+                System.out.println("Возможно, файл повреждён или несовместим с текущей версией.");
+                break;
+            }
+        }
+
+        System.out.println("\nВоспроизведение завершено.");
+        System.out.println("Вы можете продолжить игру с этой позиции или начать новую (команда 'new').");
     }
 }

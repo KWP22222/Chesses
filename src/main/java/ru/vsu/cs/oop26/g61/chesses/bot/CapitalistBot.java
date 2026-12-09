@@ -58,6 +58,6 @@ public class CapitalistBot implements BotStrategy {
 
     @Override
     public String getName() {
-        return "MaterialBot";
+        return "CapitalstBot";
     }
 }
