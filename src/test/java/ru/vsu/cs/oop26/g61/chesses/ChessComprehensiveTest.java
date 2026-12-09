@@ -3,9 +3,8 @@ package ru.vsu.cs.oop26.g61.chesses;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.*;
 import ru.vsu.cs.oop26.g61.chesses.bot.BotStrategy;
-import ru.vsu.cs.oop26.g61.chesses.bot.ChessBot;
+import ru.vsu.cs.oop26.g61.chesses.bot.MinimaxBot;
 import ru.vsu.cs.oop26.g61.chesses.command.CommandInvoker;
 import ru.vsu.cs.oop26.g61.chesses.command.MakeMoveCommand;
 import ru.vsu.cs.oop26.g61.chesses.engine.ChessEngine;
@@ -467,8 +466,8 @@ class ChessComprehensiveTest {
     }
 
     private List<String> playGame(long seed, int maxMoves) throws IllegalMoveException {
-        BotStrategy botWhite = new ChessBot(2, seed);        // ✅ без engine
-        BotStrategy botBlack = new ChessBot(2, seed + 1);    // ✅
+        BotStrategy botWhite = new MinimaxBot(2, seed);        // ✅ без engine
+        BotStrategy botBlack = new MinimaxBot(2, seed + 1);    // ✅
         Position pos = CreateDesk.createInitialPosition();
         List<String> moves = new ArrayList<>();
         NotationService notation = new NotationService(engine);

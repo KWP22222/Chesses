@@ -8,11 +8,11 @@ import ru.vsu.cs.oop26.g61.chesses.engine.ChessEngine;
 import java.util.*;
 import java.util.concurrent.*;
 
-public class ChessBot implements BotStrategy {
+public class MinimaxBot implements BotStrategy {
     private final int searchDepth;
     private final Random random;
 
-    public ChessBot(int searchDepth, long seed) {
+    public MinimaxBot(int searchDepth, long seed) {
         this.searchDepth = searchDepth;
         this.random = new Random(seed);
     }

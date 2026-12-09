@@ -43,8 +43,8 @@ class ChessBotReproducibilityTest {
 
     private List<String> playGame(long seed, int maxMoves) throws IllegalMoveException {
         ChessEngine engine = new ChessEngine();
-        ChessBot botWhite = new ChessBot(2, seed);
-        ChessBot botBlack = new ChessBot( 2, seed + 1);
+        MinimaxBot botWhite = new MinimaxBot(2, seed);
+        MinimaxBot botBlack = new MinimaxBot( 2, seed + 1);
         Position pos = CreateDesk.createInitialPosition();
         List<String> moves = new ArrayList<>();
 
@@ -52,7 +52,7 @@ class ChessBotReproducibilityTest {
             List<Move> legal = engine.getLegalMoves(pos);
             if (legal.isEmpty()) break;
 
-            ChessBot current = (pos.getActiveColor() == Color.WHITE) ? botWhite : botBlack;
+            MinimaxBot current = (pos.getActiveColor() == Color.WHITE) ? botWhite : botBlack;
             Move move = current.chooseMove(pos, engine);
             if (move == null) break;
 

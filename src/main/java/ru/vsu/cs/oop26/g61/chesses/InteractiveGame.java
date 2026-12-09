@@ -65,35 +65,44 @@ public class InteractiveGame {
 
     private void setupGameMode() {
         System.out.println("=== НАСТРОЙКА ИГРЫ ===");
-        System.out.println("Выберите режим:");
-        System.out.println("1. Человек (Белые) против Бота (Чёрные)");
-        System.out.println("2. Бот (Белые) против Человека (Чёрные)");
-        System.out.println("3. Бот против Бота (Симуляция)");
-        System.out.println("4. Человек против Человека");
+        System.out.println("\nВыберите стратегию для БЕЛЫХ:");
+        System.out.println("1. Человек");
+        System.out.println("2. RandomBot (случайные ходы)");
+        System.out.println("3. CapitalistBot (борьба за очки)");
+        System.out.println("4. MinimaxBot (минимакс, depth=2)");
         System.out.print("Ваш выбор (1-4): ");
 
-        String choice = scanner.nextLine().trim();
-        long seed = 42;
+        String whiteChoice = scanner.nextLine().trim();
+        whiteStrategy = createStrategy(whiteChoice);
 
-        switch (choice) {
-            case "1":
-                blackStrategy = new ChessBot(3, seed);
-                break;
-            case "2":
-                whiteStrategy = new ChessBot(3, seed);
-                break;
-            case "3":
-                whiteStrategy = new ChessBot(2, seed);
-                blackStrategy = new RandomBot(seed + 1);
-                break;
-            case "4":
-                System.out.println("Режим: Два человека за одним компьютером.");
-                break;
-            default:
-                System.out.println("Неверный выбор, запускаю режим Человек против Бота.");
-                blackStrategy = new ChessBot(3, seed);
-        }
+        System.out.println("\nВыберите стратегию для ЧЁРНЫХ:");
+        System.out.println("1. Человек");
+        System.out.println("2. RandomBot");
+        System.out.println("3. CapitalistBot");
+        System.out.println("4. MinimaxBot (depth=2)");
+        System.out.print("Ваш выбор (1-4): ");
+
+        String blackChoice = scanner.nextLine().trim();
+        blackStrategy = createStrategy(blackChoice);
+
+        System.out.println("\n======================");
+        System.out.println("Белые: " + (whiteStrategy == null ? "Человек" : whiteStrategy.getName()));
+        System.out.println("Чёрные: " + (blackStrategy == null ? "Человек" : blackStrategy.getName()));
         System.out.println("======================\n");
+    }
+
+    private BotStrategy createStrategy(String choice) {
+        long seed = 42L;
+        return switch (choice) {
+            case "1" -> null;
+            case "2" -> new RandomBot(seed);
+            case "3" -> new CapitalistBot(seed);
+            case "4" -> new MinimaxBot(2, seed);
+            default -> {
+                System.out.println("Неверный выбор, используем RandomBot.");
+                yield new RandomBot(seed);
+            }
+        };
     }
 
     private void handleHumanTurn(Color color) throws IllegalMoveException {
@@ -117,8 +126,6 @@ public class InteractiveGame {
     }
 
     private void handleBotTurn(BotStrategy strategy, Color color) {
-        //String sideName = (color == Color.WHITE) ? "Белые" : "Чёрные";
-        //System.out.println("\n🤖 " + sideName + " [" + strategy.getName() + "] думают...");
 
         long start = System.currentTimeMillis();
         Move move = strategy.chooseMove(currentPosition, engine);
@@ -131,8 +138,7 @@ public class InteractiveGame {
                 currentPosition = invoker.getCurrentPosition();
                 evaluator.recordPosition(currentPosition);
 
-                System.out.println("🤖 [" + strategy.getName() + "] делает ход: "
-                        + notation.moveToNotation(move) + " (за " + time + " мс)");
+                System.out.println("🤖 [" + strategy.getName() + "] делает ход: " + notation.moveToNotation(move));
                 printBoard(currentPosition.getBoard());
             } catch (Exception e) {
                 System.out.println("Бот попытался сделать недопустимый ход: " + e.getMessage());
@@ -145,7 +151,7 @@ public class InteractiveGame {
      * Обрабатывает специальные команды пользователя.
      * @return true, если команда была распознана и обработана (ход не нужно делать)
      */
-    private boolean handleUserCommand(String input) throws IllegalMoveException {
+    private boolean handleUserCommand(String input){
         if (input.equals("exit") || input.equals("quit")) {
             System.out.println("Игра завершена.");
             System.exit(0);
@@ -245,7 +251,7 @@ public class InteractiveGame {
     }
 
     /**
-     * Простой вывод доски в консоль
+     * Вывод доски в консоль
      */
     private void printBoard(Board board) {
         System.out.println("  +---+---+---+---+---+---+---+---+");
