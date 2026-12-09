@@ -44,6 +44,7 @@ public class InteractiveGame {
         setupGameMode();
         evaluator.recordPosition(currentPosition);
         printBoard(currentPosition.getBoard());
+        printHelp();
 
         while (true) {
             GameStateEvaluator.GameResult result = evaluator.evaluate(currentPosition);
@@ -61,6 +62,23 @@ public class InteractiveGame {
                 handleBotTurn(currentStrategy, activeColor);
             }
         }
+    }
+
+    /**
+     * Выводит список доступных команд.
+     */
+    private void printHelp() {
+        System.out.println("\n=== ДОСТУПНЫЕ КОМАНДЫ ===");
+        System.out.println("e2e4, g1f3, ... — сделать ход (формат: откуда-куда, например e7e8q для превращения)");
+        System.out.println("undo              — отменить последний ход");
+        System.out.println("redo              — повторить отменённый ход");
+        System.out.println("save [файл.json]  — сохранить партию");
+        System.out.println("load <файл.json>  — загрузить и воспроизвести партию");
+        System.out.println("new               — начать новую игру");
+        System.out.println("board             — показать доску");
+        System.out.println("help              — показать эту справку");
+        System.out.println("exit              — выйти из игры");
+        System.out.println("=========================\n");
     }
 
     private void setupGameMode() {
@@ -129,7 +147,6 @@ public class InteractiveGame {
 
         long start = System.currentTimeMillis();
         Move move = strategy.chooseMove(currentPosition, engine);
-        long time = System.currentTimeMillis() - start;
 
         if (move != null) {
             try {
@@ -266,17 +283,7 @@ public class InteractiveGame {
         }
 
         if (input.equals("help")) {
-            System.out.println("\n=== Команды ===");
-            System.out.println("e2e4, g1f3q, ... — сделать ход (откуда - куда - превращение (опционально))");
-            System.out.println("undo — отменить последний ход");
-            System.out.println("redo — повторить отменённый ход");
-            System.out.println("save [файл.json] — сохранить партию");
-            System.out.println("load <файл.json> — загрузить и воспроизвести партию");
-            System.out.println("new — начать новую игру");
-            System.out.println("moves — показать все легальные ходы");
-            System.out.println("help — показать эту справку");
-            System.out.println("exit — выйти из игры");
-            System.out.println("=================\n");
+            printHelp();
             return true;
         }
 
