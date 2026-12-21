@@ -24,7 +24,7 @@ class TournamentTest {
         bots.put("Minimax2", seed -> new MinimaxBot(2, seed));
 
         int gamesPerPair = 10;
-        long baseSeed = 7L;
+        int baseSeed = 7;
 
         System.out.println("=== Round-robin турнир (" + gamesPerPair + " партий на пару) ===\n");
         System.out.printf("%-10s | %-10s | %6s | %6s | %6s | %s%n",
@@ -50,7 +50,7 @@ class TournamentTest {
         Tournament.BotFactory minimax = seed -> new MinimaxBot(1, seed);
         Tournament.BotFactory random = RandomBot::new;
 
-        Tournament t = new Tournament(engine, minimax, random, 10, 100L);
+        Tournament t = new Tournament(engine, minimax, random, 10, 100);
         Tournament.Stats seq = t.run(false);
         Tournament.Stats par = t.run(true);
 
@@ -68,7 +68,7 @@ class TournamentTest {
         Tournament.BotFactory random = RandomBot::new;
 
         int games = 30;
-        Tournament t = new Tournament(engine, minimax, random, games, 1L);
+        Tournament t = new Tournament(engine, minimax, random, games, 1);
 
         Tournament.Stats seq = t.run(false);
         Tournament.Stats par = t.run(true);

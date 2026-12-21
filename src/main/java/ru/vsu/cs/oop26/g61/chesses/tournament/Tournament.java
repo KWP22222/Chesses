@@ -23,7 +23,7 @@ public class Tournament {
     private final BotFactory whiteBotFactory;
     private final BotFactory blackBotFactory;
     private final int gameCount;
-    private final long baseSeed;
+    private final int baseSeed;
 
     @FunctionalInterface
     public interface BotFactory {
@@ -34,7 +34,7 @@ public class Tournament {
                         double avgMoves, double totalMs) {}
 
     public Tournament(ChessEngine engine, BotFactory white, BotFactory black,
-                      int gameCount, long baseSeed) {
+                      int gameCount, int baseSeed) {
         this.engine = engine;
         this.whiteBotFactory = white;
         this.blackBotFactory = black;
