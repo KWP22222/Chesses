@@ -21,6 +21,7 @@ public class InteractiveGame {
     private final NotationService notation;
     private final GameSaver saver;
     private final Scanner scanner;
+    private Color humanColor = null;
 
     private Position currentPosition;
     private final Position initialPosition;
@@ -99,6 +100,16 @@ public class InteractiveGame {
         System.out.println("3. CapitalistBot");
         System.out.println("4. MinimaxBot (depth=2)");
         System.out.print("Ваш выбор (1-4): ");
+
+        if (whiteStrategy == null && blackStrategy == null) {
+            humanColor = null;
+        } else if (whiteStrategy == null) {
+            humanColor = Color.WHITE;
+        } else if (blackStrategy == null) {
+            humanColor = Color.BLACK;
+        } else {
+            humanColor = null;
+        }
 
         String blackChoice = scanner.nextLine().trim();
         blackStrategy = createStrategy(blackChoice);
@@ -180,16 +191,22 @@ public class InteractiveGame {
                 System.out.println("Нечего отменять — история пуста.");
                 return true;
             }
+
             int count = 0;
-            while (invoker.canUndo()) {
+            if (humanColor != null) {
+                CommandInvoker.UndoResult r = invoker.undoUntilTurnOf(humanColor);
+                count = r.undoneHalfMoves();
+                currentPosition = (r.position() != null) ? r.position() : initialPosition;
+            } else {
                 invoker.undo();
-                count++;
-                Position p = invoker.getCurrentPosition();
-                if (p != null && p.getActiveColor() == Color.WHITE) break;
+                count = 1;
+                currentPosition = invoker.getCurrentPosition();
+                if (currentPosition == null) currentPosition = initialPosition;
             }
-            Position newPos = invoker.getCurrentPosition();
-            currentPosition = (newPos != null) ? newPos : initialPosition;
-            System.out.println("Отменено ходов: " + count);
+
+            evaluator = new GameStateEvaluator(engine);
+            evaluator.recordPosition(currentPosition);
+            System.out.println("Отменено полуходов: " + count);
             printBoard(currentPosition.getBoard());
             return true;
         }
@@ -199,21 +216,27 @@ public class InteractiveGame {
                 System.out.println("Нечего повторять.");
                 return true;
             }
+
             int count = 0;
             try {
-                while (invoker.canRedo()) {
+                if (humanColor != null) {
+                    CommandInvoker.UndoResult r = invoker.redoUntilTurnOf(humanColor);
+                    count = r.undoneHalfMoves();
+                    currentPosition = (r.position() != null) ? r.position() : initialPosition;
+                } else {
                     invoker.redo();
-                    count++;
-                    Position p = invoker.getCurrentPosition();
-                    if (p != null && p.getActiveColor() == Color.WHITE) break;
+                    count = 1;
+                    currentPosition = invoker.getCurrentPosition();
+                    if (currentPosition == null) currentPosition = initialPosition;
                 }
             } catch (IllegalMoveException e) {
                 System.out.println("Ошибка повтора: " + e.getMessage());
                 return true;
             }
-            Position newPos = invoker.getCurrentPosition();
-            currentPosition = (newPos != null) ? newPos : initialPosition;
-            System.out.println("Повторено ходов: " + count);
+
+            evaluator = new GameStateEvaluator(engine);
+            evaluator.recordPosition(currentPosition);
+            System.out.println("Повторено полуходов: " + count);
             printBoard(currentPosition.getBoard());
             return true;
         }
